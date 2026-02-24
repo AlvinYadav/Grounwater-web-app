@@ -66,9 +66,10 @@ with st.sidebar:
 
 These tools implement classical groundwater equations:
 
+- **Thiem (1906)** — steady radial flow between two observation wells
 - **Theis (1935)** — radial flow to a pumping well in a confined aquifer
 - **Dupuit–Forchheimer** — steady 1-D unconfined flow between two ditches
-- **Thiem (1906)** — steady radial flow between two observation wells
+
 
 *Licensed CC BY 4.0*
         """
