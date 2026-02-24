@@ -56,7 +56,7 @@ with st.sidebar:
     st.markdown("---")
     tool = st.radio(
         "Select tool",
-        ["🔵 Type Curve Fitting", "🟢 1-D Ditch Flow"],
+        ["🔵 Type Curve Fitting", "🟢 1-D Ditch Flow", "🟠 Thiem Equation"],
         label_visibility="collapsed",
     )
     st.markdown("---")
@@ -68,15 +68,14 @@ These tools implement classical groundwater equations:
 
 - **Theis (1935)** — radial flow to a pumping well in a confined aquifer
 - **Dupuit–Forchheimer** — steady 1-D unconfined flow between two ditches
+- **Thiem (1906)** — steady radial flow between two observation wells
 
 *Licensed CC BY 4.0*
         """
     )
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# TOOL 1 — TYPE CURVE FITTING
-# ══════════════════════════════════════════════════════════════════════════════
+#Tool 1: TYPE CURVE FITTING
 if tool == "🔵 Type Curve Fitting":
 
     st.header("Theis Type Curve & Pump-Test Fitting")
@@ -151,7 +150,7 @@ if tool == "🔵 Type Curve Fitting":
         m1.metric("T (m²/s)", f"{T:.3e}")
         m2.metric("S (−)", f"{S:.3e}")
 
-    # ── Computation ───────────────────────────────────────────────────────────
+    # Computation
     t_s   = t_m * 60
     inv_u = 4 * T * t_s / (S * r ** 2)
     W_obs = 4 * np.pi * s_m * T / Q
@@ -159,7 +158,7 @@ if tool == "🔵 Type Curve Fitting":
     inv_u_tc = np.logspace(0, 5, 400)
     W_tc = -expi(-1.0 / inv_u_tc)
 
-    # ── Plot ──────────────────────────────────────────────────────────────────
+    # Plot
     with col_plot:
         fig, ax = plt.subplots(figsize=(8, 5.5))
         style_ax(fig, ax)
@@ -192,10 +191,10 @@ if tool == "🔵 Type Curve Fitting":
             st.dataframe(df_table, use_container_width=True, hide_index=True)
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# TOOL 2 — 1-D DITCH FLOW
-# ══════════════════════════════════════════════════════════════════════════════
-else:
+
+# TOOL 2: 1-D DITCH FLOW
+
+elif tool == "🟢 1-D Ditch Flow":
 
     st.header("1-D Steady Ditch Flow (Dupuit–Forchheimer)")
     st.markdown(
@@ -207,7 +206,7 @@ else:
 
     col_ctrl, col_plot = st.columns([1, 2.2], gap="large")
 
-    # ── Controls ──────────────────────────────────────────────────────────────
+    # Controls
     with col_ctrl:
 
         st.subheader("Boundary conditions")
@@ -250,7 +249,7 @@ else:
             if 0 < x_div < L:
                 st.info(f"💡 Water divide at **x = {x_div:.1f} m**")
 
-    # ── Computation ───────────────────────────────────────────────────────────
+    # Computation
     x = np.linspace(0, L, 1000)
     under_sqrt = (
         Ho ** 2
@@ -260,7 +259,7 @@ else:
     under_sqrt = np.clip(under_sqrt, 0, None)
     h = np.sqrt(under_sqrt)
 
-    # ── Plot ──────────────────────────────────────────────────────────────────
+    # Plot
     with col_plot:
         fig2, ax2 = plt.subplots(figsize=(8, 5.5))
         style_ax(fig2, ax2)
@@ -328,3 +327,162 @@ else:
                 "h(x) (m)": np.round(np.sqrt(under), 3),
             })
             st.dataframe(df2, use_container_width=True, hide_index=True)
+
+
+# TOOL 3 — THIEM EQUATION
+else:
+
+    st.header("Thiem Equation — Steady Radial Well Flow")
+    st.markdown(
+        "Calculate transmissivity from two observation wells at steady-state pumping. "
+        "Select confined or unconfined aquifer conditions."
+    )
+
+    aquifer_type = st.radio(
+        "Aquifer type", ["Confined", "Unconfined"], horizontal=True
+    )
+
+    if aquifer_type == "Confined":
+        st.latex(
+            r"T = \frac{Q}{2\pi\,(s_1 - s_2)}\,\ln\!\left(\frac{r_2}{r_1}\right)"
+        )
+        st.markdown(
+            "Where $s_1$, $s_2$ are drawdowns at distances $r_1 < r_2$ from the well."
+        )
+    else:
+        st.latex(
+            r"K = \frac{Q}{\pi\,(h_2^2 - h_1^2)}\,\ln\!\left(\frac{r_2}{r_1}\right)"
+        )
+        st.markdown(
+            "Where $h_1$, $h_2$ are saturated heads at distances $r_1 < r_2$ from the well."
+        )
+
+    col_ctrl, col_plot = st.columns([1, 2.2], gap="large")
+
+    # Controls
+    with col_ctrl:
+
+        st.subheader("Pumping well")
+        Qw = st.number_input(
+            "Discharge Qw (m³/s)", value=0.0025, format="%.5f", step=0.0001, min_value=1e-8
+        )
+
+        st.subheader("Observation well 1  (closer)")
+        r1 = st.number_input("r₁ — distance (m)", value=5.0, step=0.5, min_value=0.01)
+        if aquifer_type == "Confined":
+            s1 = st.number_input("s₁ — drawdown (m)", value=3.5, step=0.1, min_value=0.0)
+        else:
+            h1 = st.number_input("h₁ — saturated head (m)", value=8.0, step=0.1, min_value=0.01)
+
+        st.subheader("Observation well 2  (farther)")
+        r2 = st.number_input("r₂ — distance (m)", value=50.0, step=0.5, min_value=0.02)
+        if aquifer_type == "Confined":
+            s2 = st.number_input("s₂ — drawdown (m)", value=1.2, step=0.1, min_value=0.0)
+        else:
+            h2 = st.number_input("h₂ — saturated head (m)", value=12.0, step=0.1, min_value=0.01)
+
+        # Derived results
+        st.subheader("Results")
+        if r2 <= r1:
+            st.error("r₂ must be greater than r₁.")
+        else:
+            if aquifer_type == "Confined":
+                denom = 2 * np.pi * (s1 - s2)
+                if abs(denom) < 1e-12:
+                    st.warning("s₁ and s₂ are equal — check your inputs.")
+                else:
+                    T_thiem = Qw / denom * np.log(r2 / r1)
+                    m1, m2 = st.columns(2)
+                    m1.metric("T (m²/s)", f"{T_thiem:.3e}")
+                    m2.metric("ln(r₂/r₁)", f"{np.log(r2/r1):.3f}")
+            else:
+                denom = np.pi * (h2 ** 2 - h1 ** 2)
+                if abs(denom) < 1e-12:
+                    st.warning("h₁ and h₂ are equal — check your inputs.")
+                else:
+                    K_thiem = Qw / denom * np.log(r2 / r1)
+                    m1, m2 = st.columns(2)
+                    m1.metric("K (m/s)", f"{K_thiem:.3e}")
+                    m2.metric("ln(r₂/r₁)", f"{np.log(r2/r1):.3f}")
+
+    # Plot: drawdown / head profile
+    with col_plot:
+        fig3, ax3 = plt.subplots(figsize=(8, 5.5))
+        style_ax(fig3, ax3)
+
+        if r2 > r1:
+            # Radius array from well face (rw = 0.1 m) out to r2 * 3
+            rw_plot = 0.1
+            r_arr = np.logspace(np.log10(rw_plot), np.log10(r2 * 3), 400)
+
+            if aquifer_type == "Confined":
+                if abs(s1 - s2) > 1e-12:
+                    T_thiem = Qw / (2 * np.pi * (s1 - s2)) * np.log(r2 / r1)
+                    # Thiem: s(r) referenced to r2 where s=s2
+                    s_arr = s2 + Qw / (2 * np.pi * T_thiem) * np.log(r2 / r_arr)
+                    s_arr = np.clip(s_arr, 0, None)
+
+                    ax3.plot(r_arr, s_arr, color=BLUE, linewidth=2.5,
+                             label="Drawdown profile s(r)", zorder=4)
+                    ax3.plot([r1, r2], [s1, s2], "o", color=ACCENT, markersize=10,
+                             zorder=5, label="Observation wells")
+                    ax3.annotate(f"  r₁={r1} m\n  s₁={s1} m", xy=(r1, s1),
+                                 color=ACCENT, fontsize=8)
+                    ax3.annotate(f"  r₂={r2} m\n  s₂={s2} m", xy=(r2, s2),
+                                 color=ACCENT, fontsize=8)
+                    ax3.set_ylabel("Drawdown s (m)", fontsize=11)
+                    ax3.invert_yaxis()
+                    ax3.set_title("Drawdown Profile (Thiem — Confined)", fontsize=13, pad=10)
+
+            else:  # Unconfined
+                if abs(h2 ** 2 - h1 ** 2) > 1e-12:
+                    K_thiem = Qw / (np.pi * (h2 ** 2 - h1 ** 2)) * np.log(r2 / r1)
+                    # h(r)² = h2² - Q/(πK) * ln(r2/r)
+                    h_sq = h2 ** 2 - Qw / (np.pi * K_thiem) * np.log(r2 / r_arr)
+                    h_arr = np.sqrt(np.clip(h_sq, 0, None))
+
+                    ax3.fill_between(r_arr, 0, h_arr, color=BLUE, alpha=0.18,
+                                     label="Saturated zone")
+                    ax3.plot(r_arr, h_arr, color=BLUE, linewidth=2.5,
+                             label="Water table h(r)", zorder=4)
+                    ax3.plot([r1, r2], [h1, h2], "o", color=ACCENT, markersize=10,
+                             zorder=5, label="Observation wells")
+                    ax3.annotate(f"  r₁={r1} m\n  h₁={h1} m", xy=(r1, h1),
+                                 color=ACCENT, fontsize=8)
+                    ax3.annotate(f"  r₂={r2} m\n  h₂={h2} m", xy=(r2, h2),
+                                 color=ACCENT, fontsize=8)
+                    ax3.set_ylabel("Saturated head h (m)", fontsize=11)
+                    ax3.set_title("Water Table Profile (Thiem — Unconfined)", fontsize=13, pad=10)
+
+            ax3.set_xlabel("Distance from well r (m)", fontsize=11)
+            ax3.set_xscale("log")
+            ax3.axvline(r1, color=ACCENT, linestyle="--", linewidth=1, alpha=0.5)
+            ax3.axvline(r2, color=ACCENT, linestyle="--", linewidth=1, alpha=0.5)
+            ax3.legend(facecolor=AX_DARK, edgecolor=GRID_COL,
+                       labelcolor=TEXT_COL, fontsize=10)
+            fig3.tight_layout()
+
+        st.pyplot(fig3, use_container_width=True)
+        plt.close(fig3)
+
+        with st.expander("📋 View radial profile data table"):
+            if r2 > r1:
+                r_tbl = np.logspace(np.log10(rw_plot), np.log10(r2 * 3), 25)
+                if aquifer_type == "Confined" and abs(s1 - s2) > 1e-12:
+                    T_thiem = Qw / (2 * np.pi * (s1 - s2)) * np.log(r2 / r1)
+                    s_tbl = np.clip(s2 + Qw / (2 * np.pi * T_thiem) * np.log(r2 / r_tbl), 0, None)
+                    df3 = pd.DataFrame({
+                        "r (m)": np.round(r_tbl, 2),
+                        "s(r) (m)": np.round(s_tbl, 4),
+                    })
+                elif aquifer_type == "Unconfined" and abs(h2 ** 2 - h1 ** 2) > 1e-12:
+                    K_thiem = Qw / (np.pi * (h2 ** 2 - h1 ** 2)) * np.log(r2 / r1)
+                    h_sq_tbl = np.clip(h2 ** 2 - Qw / (np.pi * K_thiem) * np.log(r2 / r_tbl), 0, None)
+                    df3 = pd.DataFrame({
+                        "r (m)": np.round(r_tbl, 2),
+                        "h(r) (m)": np.round(np.sqrt(h_sq_tbl), 4),
+                    })
+                else:
+                    df3 = pd.DataFrame()
+                if not df3.empty:
+                    st.dataframe(df3, use_container_width=True, hide_index=True)
