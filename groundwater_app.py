@@ -56,7 +56,7 @@ with st.sidebar:
     st.markdown("---")
     tool = st.radio(
         "Select tool",
-        ["🔵 Type Curve Fitting", "🟢 1-D Ditch Flow", "🟠 Thiem Equation"],
+        ["🟠 Thiem Solution", "🔵 Theis Solution", "🟢 1-D Ditch Flow"],
         label_visibility="collapsed",
     )
     st.markdown("---")
@@ -76,7 +76,7 @@ These tools implement classical groundwater equations:
 
 
 #Tool 1: TYPE CURVE FITTING
-if tool == "🔵 Type Curve Fitting":
+if tool == "🔵 Theis Solution":
 
     st.header("Theis Type Curve & Pump-Test Fitting")
     st.markdown(
@@ -332,7 +332,7 @@ elif tool == "🟢 1-D Ditch Flow":
 # TOOL 3 — THIEM EQUATION
 else:
 
-    st.header("Thiem Equation — Steady Radial Well Flow")
+    st.header("Thiem Solution — Steady Radial Well Flow")
     st.markdown(
         "Calculate transmissivity from two observation wells at steady-state pumping. "
         "Select confined or unconfined aquifer conditions."
